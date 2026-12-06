@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forklift Sprint (G0262) — 2D Warehouse Game</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD Bar -->
+    <header class="hud" id="hud">
+      <div class="hud-group hud-left">
+        <div class="hud-badge">
+          <span class="hud-label">LEVEL</span>
+          <span class="hud-value" id="hud-level">1 — Tutorial</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">CHECKPOINTS</span>
+          <span class="hud-value mono" id="hud-checkpoints">0 / 2</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">CARGO</span>
+          <span class="hud-value" id="hud-cargo">NONE</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-badge hud-timer-box" id="hud-timer-box">
+          <span class="hud-label">TIME</span>
+          <span class="hud-value mono" id="hud-timer">02:00</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value mono" id="hud-score">0</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">STATUS</span>
+          <span class="hud-value status-val" id="hud-status">READY</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-meter">
+          <div class="meter-header">
+            <span class="hud-label">SPEED <span class="mono" id="hud-speed-num">0</span></span>
+            <span class="speed-tag" id="hud-speed-mode">IDLE</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill speed-fill" id="hud-speed-bar"></div>
+          </div>
+        </div>
+
+        <div class="hud-meter">
+          <div class="meter-header">
+            <span class="hud-label">BATTERY</span>
+            <span class="mono small-val" id="hud-battery-text">UNLIM</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill battery-fill" id="hud-battery-bar"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-icon" id="btn-hud-sound" title="Toggle Sound">🔊</button>
+        <button class="btn btn-icon" id="btn-hud-restart" title="Restart Level (R)">
+          ↻ Restart
+        </button>
+      </div>
+    </header>
+
+    <!-- Level 1 Tutorial / Context Hint Banner (positioned outside canvas so nothing is obscured) -->
+    <div class="tutorial-banner" id="tutorial-banner">
+      <span class="tutorial-pill" id="tutorial-step-tag">READY</span>
+      <span class="tutorial-text" id="tutorial-text">Choose Level 1 (Tutorial) or Jump to Level 2 to begin your shift.</span>
+    </div>
+
+    <!-- Main Canvas Stage + Overlays -->
+    <main class="stage-wrapper">
+      <canvas id="game-canvas" width="960" height="600"></canvas>
+
+      <!-- Start Menu Overlay -->
+      <section class="overlay" id="overlay-start">
+        <div class="modal-card">
+          <div class="game-code">PROJECT G0262 • HTML5 CANVAS</div>
+          <h1>FORKLIFT <span class="accent">SPRINT</span></h1>
+          <p class="subtitle">
+            Master precision driving, manage speed and battery power, trigger warehouse switches, and deliver every crate before the shift clock hits zero.
+          </p>
+
+          <div class="controls-grid">
+            <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> <span>Drive &amp; Steer</span></div>
+            <div class="control-item"><kbd>Shift</kbd> <span>Sprint Boost</span></div>
+            <div class="control-item"><kbd>Space</kbd> / <kbd>E</kbd> <span>Pick Up / Drop Cargo</span></div>
+            <div class="control-item"><kbd>R</kbd> <span>Quick Restart Level</span></div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="btn-start-l1">Start Shift (Level 1 Tutorial)</button>
+            <button class="btn btn-secondary" id="btn-start-l2">Jump to Level 2</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level 1 Complete Overlay -->
+      <section class="overlay hidden" id="overlay-level-complete">
+        <div class="modal-card">
+          <div class="status-pill success">SHIFT COMPLETE</div>
+          <h2>Level 1 Cleared!</h2>
+          <p class="subtitle">You mastered forklift handling, speed control, and cargo checkpoints.</p>
+
+          <div class="stats-grid" id="l1-stats"></div>
+
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="btn-next-level">Start Level 2 (Depot Challenge)</button>
+            <button class="btn btn-secondary" id="btn-replay-l1">Replay Level 1</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final Victory Overlay -->
+      <section class="overlay hidden" id="overlay-victory">
+        <div class="modal-card">
+          <div class="status-pill success">ALL SHIFTS COMPLETE</div>
+          <h2>Warehouse Champion!</h2>
+          <div class="stars-row" id="victory-stars">★★★</div>
+          <p class="subtitle">Every crate delivered on schedule under strict switch and battery limits.</p>
+
+          <div class="stats-grid" id="victory-stats"></div>
+
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="btn-play-again">Play Again (From Level 1)</button>
+            <button class="btn btn-secondary" id="btn-replay-l2-win">Replay Level 2</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over (Lose) Overlay -->
+      <section class="overlay hidden" id="overlay-gameover">
+        <div class="modal-card">
+          <div class="status-pill danger">SHIFT FAILED</div>
+          <h2 id="gameover-title">Time Ran Out!</h2>
+          <p class="subtitle" id="gameover-reason">The warehouse shift ended before all cargo reached its checkpoints.</p>
+
+          <div class="stats-grid" id="gameover-stats"></div>
+
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="btn-retry-level">Retry Level (R)</button>
+            <button class="btn btn-secondary" id="btn-restart-all">Restart From Level 1</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Quick Legend -->
+    <footer class="footer-bar">
+      <span><strong class="dot amber"></strong> Crate &amp; Matching Zone</span>
+      <span><strong class="dot cyan"></strong> Floor Switch &amp; Gate</span>
+      <span><strong class="dot green"></strong> Boost Strip / Recharge Pad</span>
+      <span><strong class="dot red"></strong> Oil Spill (Slowdown)</span>
+    </footer>
+  </div>
+
+  <!-- Ordered Vanilla JS Scripts (works via file:// or http://) -->
+  <script src="js/constants.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
